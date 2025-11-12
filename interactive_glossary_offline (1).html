@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Interactive Glossary Activity</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 20px; }
+h1 { text-align: center; }
+.container { display: flex; justify-content: space-between; }
+.column { width: 45%; }
+.word-bank, .definitions { border: 1px solid #ccc; padding: 10px; min-height: 300px; }
+.draggable { background: #f0f0f0; margin: 5px; padding: 8px; cursor: grab; border-radius: 4px; }
+.dropzone { border: 1px dashed #aaa; margin: 5px; padding: 8px; min-height: 40px; }
+.correct { background-color: #c8e6c9; }
+.incorrect { background-color: #ffcdd2; }
+.controls { text-align: center; margin-top: 20px; }
+button { margin: 5px; padding: 10px 15px; }
+#score, #timer { font-weight: bold; margin: 0 10px; }
+</style>
+</head>
+<body>
+<h1>Interactive Glossary Activity</h1>
+<div class="controls">
+<span id="score">Score: 0</span>
+<span id="timer">Time: 0s</span>
+<button onclick="resetGame()">Reset</button>
+<button onclick="showHint()">Hint</button>
+</div>
+<div class="container">
+<div class="column">
+<h2>Word Bank</h2>
+<div id="wordBank" class="word-bank"></div>
+</div>
+<div class="column">
+<h2>Definitions</h2>
+<div id="definitions" class="definitions"></div>
+</div>
+</div>
+<script>
+const termsDefinitions = [["Market","A place (physical or online) where buyers and sellers exchange goods and services."],["Goods","Physical items that people buy."],["Services","Actions or activities that people do for others."],["Resources","Things used to make goods and services (land, workers, machines, money)."],["Allocation of resources","Deciding how to use resources to make goods and services."],["Production","The process of making goods or providing services."],["Price","The amount of money needed to buy a good or service."],["Supply","How much of a good or service is available for sale."],["Demand","How much people want a good or service and are willing to pay for it."],["Influence","Something that affects decisions or actions."],["Decision-making","Choosing between different options."],["Consumer","A person who buys goods and services."],["Producer","A person or business that makes goods or provides services."],["Economy","The system of how money, goods, and services move around in a country."],["Opportunity cost","What you give up when you choose one thing over another."],["Scarcity","When there aren’t enough resources to meet everyone’s wants."],["Trade-off","Choosing between two things because you can’t have both."]];
+let score = 0;
+let startTime;
+let timerInterval;
+
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+}
+
+function startTimer() {
+    startTime = Date.now();
+    timerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        document.getElementById('timer').textContent = 'Time: ' + elapsed + 's';
+    }, 1000);
+}
+
+function stopTimer() {
+    clearInterval(timerInterval);
+}
+
+function renderGame() {
+    document.getElementById('wordBank').innerHTML = '';
+    document.getElementById('definitions').innerHTML = '';
+    score = 0;
+    document.getElementById('score').textContent = 'Score: ' + score;
+
+    // Shuffle terms for word bank
+    let terms = termsDefinitions.map(td => td[0]);
+    shuffle(terms);
+
+    // Render word bank
+    terms.forEach(term => {
+        const div = document.createElement('div');
+        div.textContent = term;
+        div.className = 'draggable';
+        div.draggable = true;
+        div.id = 'term-' + term.replace(/\s+/g, '-');
+        div.addEventListener('dragstart', dragStart);
+        document.getElementById('wordBank').appendChild(div);
+    });
+
+    // Render definitions in original order
+    termsDefinitions.forEach(([term, definition]) => {
+        const dz = document.createElement('div');
+        dz.className = 'dropzone';
+        dz.dataset.term = term;
+        dz.textContent = definition;
+        dz.addEventListener('dragover', dragOver);
+        dz.addEventListener('drop', drop);
+        document.getElementById('definitions').appendChild(dz);
+    });
+
+    if (timerInterval) stopTimer();
+    startTimer();
+}
+
+function dragStart(e) {
+    e.dataTransfer.setData('text/plain', e.target.id);
+}
+
+function dragOver(e) {
+    e.preventDefault();
+}
+
+function drop(e) {
+    e.preventDefault();
+    const draggedId = e.dataTransfer.getData('text/plain');
+    const draggedEl = document.getElementById(draggedId);
+    if (!draggedEl) return;
+    const correctTerm = e.target.dataset.term;
+    const droppedTerm = draggedEl.textContent;
+    if (droppedTerm === correctTerm) {
+        e.target.classList.add('correct');
+        e.target.textContent += ' ✓';
+        draggedEl.remove();
+        score++;
+        document.getElementById('score').textContent = 'Score: ' + score;
+        if (score === termsDefinitions.length) {
+            stopTimer();
+            alert('All matched! ' + document.getElementById('timer').textContent);
+        }
+    } else {
+        e.target.classList.add('incorrect');
+        setTimeout(() => e.target.classList.remove('incorrect'), 1000);
+    }
+}
+
+function resetGame() {
+    renderGame();
+}
+
+function showHint() {
+    const term = prompt('Enter a term for a hint:');
+    if (!term) return;
+    const dzList = document.querySelectorAll('.dropzone');
+    dzList.forEach(dz => {
+        if (dz.dataset.term.toLowerCase() === term.toLowerCase()) {
+            dz.style.backgroundColor = '#fff9c4';
+            setTimeout(() => dz.style.backgroundColor = '', 2000);
+        }
+    });
+}
+
+window.onload = renderGame;
+</script>
+</body>
+</html>
